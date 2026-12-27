@@ -50,6 +50,27 @@ describe('phones, email, money, dates', () => {
     expect(parseMoney('אלף')).toBeNull()
   })
 
+  it('reads one comma with one or two digits after it as a decimal point', () => {
+    expect(parseMoney('1500,50')).toBe(1500.5)
+    expect(parseMoney('1500,5')).toBe(1500.5)
+    expect(parseMoney('12,34')).toBe(12.34)
+    expect(parseMoney('0,50')).toBe(0.5)
+  })
+
+  it('reads commas between groups of three digits as thousands commas', () => {
+    expect(parseMoney('2,500')).toBe(2500)
+    expect(parseMoney('12,500')).toBe(12500)
+    expect(parseMoney('2,500.50')).toBe(2500.5)
+    expect(parseMoney('1,234,567')).toBe(1234567)
+    expect(parseMoney('1 500')).toBe(1500)
+  })
+
+  it('refuses an amount with a comma in any other place', () => {
+    for (const amount of ['25,00,0', '1,500,5', '1,2345', '1500,500', '0,500', '1500,', ',5']) {
+      expect(fieldError(text('money'), amount), amount).toBe('כותבים סכום במספרים, למשל 1500 או 1500.50.')
+    }
+  })
+
   it('refuses a date that does not exist', () => {
     expect(isValidIsoDate('2026-02-28')).toBe(true)
     expect(isValidIsoDate('2026-02-30')).toBe(false)

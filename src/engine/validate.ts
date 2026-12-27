@@ -27,11 +27,16 @@ export const isValidMobile = (text: string) => /^05\d{8}$/.test(localPhoneDigits
 export const isValidPhone = (text: string) => /^0\d{8,9}$/.test(localPhoneDigits(text))
 export const isValidEmail = (text: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(text.trim())
 
-/** The amount as a number, or null when the text is not an amount above zero with at most two decimals. */
+/**
+ * The amount as a number, or null when the text is not an amount above zero with at most two decimals.
+ * A comma is a thousands comma in 2,500 and a decimal point in 1500,50, because the number keypad of some
+ * iPhones has a comma and no point. A comma in any other place is refused.
+ */
 export function parseMoney(text: string): number | null {
-  const cleaned = text.replace(/[\s,₪]/g, '')
-  if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null
-  const amount = Number(cleaned)
+  const cleaned = text.replace(/[\s₪]/g, '')
+  const grouped = /^[1-9]\d{0,2}(,\d{3})+(\.\d{1,2})?$/.test(cleaned)
+  if (!grouped && !/^\d+([.,]\d{1,2})?$/.test(cleaned)) return null
+  const amount = Number(grouped ? cleaned.replace(/,/g, '') : cleaned.replace(',', '.'))
   return amount > 0 ? amount : null
 }
 

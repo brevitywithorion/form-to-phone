@@ -86,7 +86,7 @@ Every field has `id`, `label` (the document's words), and optionally `hint`, `re
 | `phone` | any Israeli number | `03-1234567` |
 | `idNumber` | 5 to 9 digits with a valid Israeli check digit | as typed |
 | `digits` | digits only (use `minLength`/`maxLength`) | as typed |
-| `money` | an amount above zero, commas and ₪ allowed | `2,500` or `2,500.50` |
+| `money` | an amount above zero, commas and ₪ allowed, and a decimal comma too, such as `2500,50` | `2,500` or `2,500.50` |
 
 Guidance:
 
