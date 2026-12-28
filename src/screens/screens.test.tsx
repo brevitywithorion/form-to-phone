@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { useState } from 'react'
+import type { Attachment } from '../engine/types'
 import type { AttachmentsHandle } from '../engine/useAttachments'
 import { example as form } from '../forms/example/definition'
 import { exampleSample as sample } from '../forms/example/sample'
@@ -142,5 +144,72 @@ describe('ReviewScreen', () => {
     expect(screen.getByRole('button', { name: 'הפקת הטופס' })).toBeDisabled()
     await userEvent.setup().click(screen.getByRole('button', { name: 'פרטי המשתתף' }))
     expect(goTo).toHaveBeenCalledWith('participant')
+  })
+})
+
+describe('Files: more files than the limit', () => {
+  const pdf = (name: string) => new File(['%PDF-1.4'], name, { type: 'application/pdf' })
+
+  function Harness({ refuse = [] as string[] }) {
+    const [attachments, setAttachments] = useState<Attachment[]>([])
+    const handle: AttachmentsHandle = {
+      attachments, ready: true, persistent: true,
+      add: async (fieldId, files) => {
+        const refused: string[] = []
+        for (const file of files) {
+          if (refuse.includes(file.name)) { refused.push('לא הצלחנו לצרף את "' + file.name + '".'); continue }
+          setAttachments(list => [...list, { id: file.name + '-' + list.length + '-' + Math.random(), formId: form.id, fieldId, name: file.name, mime: 'application/pdf', bytes: new Uint8Array([1]), addedAt: new Date().toISOString() }])
+        }
+        return refused
+      },
+      remove: async id => setAttachments(list => list.filter(item => item.id !== id)),
+      clear: async () => setAttachments([]),
+    }
+    return <StepScreen form={form} step={step('approval')} values={{}} attachments={handle} setValue={vi.fn()} goNext={vi.fn()} goBack={vi.fn()} />
+  }
+
+  const input = () => screen.getByLabelText('צילום תעודת סטודנט') as HTMLInputElement
+  const lines = () => screen.queryAllByRole('alert').map(el => el.textContent)
+  const attached = () => screen.queryAllByRole('button', { name: /^הסרת / }).length
+
+  it('names every file that did not fit, even when two have the same name', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.upload(input(), [pdf('page-1.jpg'), pdf('page-2.jpg'), pdf('page-3.jpg')])
+    await waitFor(() => expect(attached()).toBe(2))
+    expect(lines()).toEqual(['אפשר לצרף כאן עד 2 קבצים. "page-3.jpg" לא צורף.'])
+  })
+
+  it('counts files already attached and gives each file with the same name its own line', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.upload(input(), [pdf('first.pdf')])
+    await waitFor(() => expect(attached()).toBe(1))
+    // one slot left, and the button is still there
+    await user.click(screen.getByRole('button', { name: /^הסרת / }))
+    await waitFor(() => expect(attached()).toBe(0))
+    await user.upload(input(), [pdf('image.jpg')])
+    await waitFor(() => expect(attached()).toBe(1))
+    await user.upload(input(), [pdf('image.jpg'), pdf('image.jpg'), pdf('image.jpg')])
+    await waitFor(() => expect(attached()).toBe(2))
+    expect(lines()).toEqual([
+      'אפשר לצרף כאן עד 2 קבצים. "image.jpg" לא צורף.',
+      'אפשר לצרף כאן עד 2 קבצים. "image.jpg" לא צורף.',
+    ])
+    // remove one, then a choice where only page-3.jpg is left out replaces the old lines
+    await user.click(screen.getAllByRole('button', { name: /^הסרת / })[0])
+    await waitFor(() => expect(attached()).toBe(1))
+    await user.upload(input(), [pdf('page-2.jpg'), pdf('page-3.jpg')])
+    await waitFor(() => expect(attached()).toBe(2))
+    expect(lines()).toEqual(['אפשר לצרף כאן עד 2 קבצים. "page-3.jpg" לא צורף.'])
+  })
+
+  it('shows no line when every chosen file fits, and keeps lines for files that could not be read', async () => {
+    const user = userEvent.setup()
+    render(<Harness refuse={['bad.pdf']} />)
+    await user.upload(input(), [pdf('bad.pdf'), pdf('ok.pdf'), pdf('extra.pdf')])
+    await waitFor(() => expect(lines().length).toBe(2))
+    expect(lines()).toEqual(['לא הצלחנו לצרף את "bad.pdf".', 'אפשר לצרף כאן עד 2 קבצים. "extra.pdf" לא צורף.'])
+    expect(attached()).toBe(1)
   })
 })
