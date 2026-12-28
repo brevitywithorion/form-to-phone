@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { example as form } from '../forms/example/definition'
+import { chain, reverseChain } from '../forms/example/chain'
 import { exampleSample as sample } from '../forms/example/sample'
 import type { Attachment, TextField } from './types'
 import {
@@ -124,5 +125,13 @@ describe('problems and reminders', () => {
   it('reports errors of one step only, and only for filled answers', () => {
     const step = form.steps.find(candidate => candidate.id === 'participant')!
     expect(stepErrors(step, form, { ...sample, mobile: '5', email: '', workshopDate: '' })).toEqual({ mobile: expect.any(String) })
+  })
+})
+
+describe('a question whose question is hidden', () => {
+  it('is not required once the question it depends on is hidden', () => {
+    expect(problems(chain, { works: 'yes', abroad: 'yes', country: '' }, []).map(p => p.field.id)).toEqual(['country'])
+    expect(problems(chain, { works: 'no', abroad: 'yes', country: '' }, [])).toEqual([])
+    expect(problems(reverseChain, { works: 'no', abroad: 'yes', country: '' }, [])).toEqual([])
   })
 })

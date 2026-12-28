@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { example as form } from '../forms/example/definition'
+import { chain, reverseChain } from '../forms/example/chain'
 import { exampleSample as sample } from '../forms/example/sample'
 import { findField } from './conditions'
 import { displayValue, formatDate, formatFileSize, formatMoney, formatPhone, interpolate, outputFileName, todayIso } from './format'
@@ -45,5 +46,14 @@ describe('formatting', () => {
     expect(formatFileSize(300)).toBe('1 ק״ב')
     expect(formatFileSize(215_000)).toBe('210 ק״ב')
     expect(formatFileSize(3_400_000)).toBe('3.2 מ״ב')
+  })
+})
+
+describe('a hidden question in a file name or mail', () => {
+  it('leaves out the old answer of a question that is no longer shown', () => {
+    expect(interpolate('{country}', chain, { works: 'yes', abroad: 'yes', country: 'France' })).toBe('France')
+    expect(interpolate('{country}', chain, { works: 'no', abroad: 'yes', country: 'France' })).toBe('')
+    expect(outputFileName(chain, { works: 'no', abroad: 'yes', country: 'France' })).toBe('chain.pdf')
+    expect(interpolate('{country}', reverseChain, { works: 'no', abroad: 'yes', country: 'France' })).toBe('')
   })
 })

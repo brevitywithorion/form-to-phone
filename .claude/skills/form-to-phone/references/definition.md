@@ -111,7 +111,7 @@ showWhen: [{ field: 'status', is: 'none' }, { field: 'company', is: 'a' }]   // 
 showWhen: { any: [{ field: 'illness', is: 'yes' }, { field: 'medicine', is: 'yes' }] }   // one is enough ("if you ticked yes in one of the questions")
 ```
 
-A hidden field is not asked, not required, not written on the document, and a document attached to it is left out of the output. So turn every "in this case" of the paper into a condition: a person then sees only the documents their case needs.
+A hidden field is not asked, not required, not written on the document, and a document attached to it is left out of the output. The old answer of a hidden field does not count: it is not used in another condition, and `{fieldId}` in the file name or the mail becomes nothing, as if nobody had answered. So turn every "in this case" of the paper into a condition: a person then sees only the documents their case needs.
 
 Text that depends on an earlier answer (a reference number per company) is two notes with opposite conditions.
 

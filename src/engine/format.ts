@@ -1,5 +1,5 @@
 import { attachmentsOf, localPhoneDigits, parseMoney } from './validate'
-import { findField, isFilled } from './conditions'
+import { countedValues, findField, isFilled } from './conditions'
 import type { AnswerField, Attachment, FormDefinition, Values } from './types'
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -64,10 +64,11 @@ export function displayValue(field: AnswerField, values: Values, attachments: At
 
 /** Replaces every {fieldId} with that field's displayed answer. An unknown or empty one becomes nothing. */
 export function interpolate(template: string, form: FormDefinition, values: Values): string {
+  const counted = countedValues(form, values)
   return template
     .replace(/\{([\w-]+)\}/g, (_, id: string) => {
       const field = findField(form, id)
-      return field ? displayValue(field, values) : ''
+      return field ? displayValue(field, counted) : ''
     })
     .replace(/[ \t]{2,}/g, ' ')
     .trim()

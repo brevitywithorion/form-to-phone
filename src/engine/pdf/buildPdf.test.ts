@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { PDFDocument } from 'pdf-lib'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { example } from '../../forms/example/definition'
+import { chain } from '../../forms/example/chain'
 import { exampleSample } from '../../forms/example/sample'
 import type { Attachment, FormDefinition, Values } from '../types'
 import { buildPdf, type PdfAssets } from './buildPdf'
@@ -134,5 +135,21 @@ describe('buildPdf', () => {
     expect(short.pages).toBeGreaterThanOrEqual(1)
     const long = await buildPdf({ form: example, values: { ...exampleSample, notes: 'שורה ארוכה של הערות. '.repeat(400) }, attachments: [], assets: fonts, now })
     expect(long.pages).toBeGreaterThan(short.pages)
+  })
+})
+
+describe('a question whose question is hidden', () => {
+  const text = async (values: Values) => {
+    const result = await buildPdf({ form: chain, values, attachments: [], assets: fonts, now })
+    const { writeFileSync, mkdtempSync } = await import('node:fs')
+    const { execFileSync } = await import('node:child_process')
+    const path = `${mkdtempSync('/tmp/chain-pdf-')}/out.pdf`
+    writeFileSync(path, result.bytes)
+    return execFileSync('pdftotext', [path, '-'], { encoding: 'utf8' })
+  }
+
+  it('is not written on the document', async () => {
+    expect(await text({ works: 'yes', abroad: 'yes', country: 'France' })).toContain('France')
+    expect(await text({ works: 'no', abroad: 'yes', country: 'France' })).not.toContain('France')
   })
 })

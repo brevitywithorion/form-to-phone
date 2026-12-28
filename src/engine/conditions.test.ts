@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { example } from '../forms/example/definition'
-import { holds, visibleAnswerFields, visibleFields } from './conditions'
+import { countedValues, holds, visibleAnswerFields, visibleFields } from './conditions'
+import { chain, loop, reverseChain } from '../forms/example/chain'
 
 describe('conditions', () => {
   it('holds with no condition, on a chosen option, on one of several, and on a ticked box', () => {
@@ -28,7 +29,7 @@ describe('conditions', () => {
 
   it('shows a note only while its condition holds', () => {
     const step = example.steps.find(candidate => candidate.id === 'preferences')!
-    const notes = (session: string) => visibleFields(step, { session }).filter(field => field.kind === 'note').map(field => field.id)
+    const notes = (session: string) => visibleFields(step, example, { session }).filter(field => field.kind === 'note').map(field => field.id)
     expect(notes('evening')).toEqual(['eveningNote'])
     expect(notes('morning')).toEqual([])
   })
@@ -37,5 +38,31 @@ describe('conditions', () => {
     const ids = (topics: string[]) => visibleAnswerFields(example, { topics }).map(({ field }) => field.id)
     expect(ids(['other'])).toContain('otherTopic')
     expect(ids(['basics'])).not.toContain('otherTopic')
+  })
+})
+
+describe('a chain of questions', () => {
+  const all = { works: 'no', abroad: 'yes', country: 'France' }
+  const ids = (f: typeof chain, values: Record<string, string>) => visibleAnswerFields(f, values).map(({ field }) => field.id)
+
+  it('hides a question whose question is hidden, even when the old answer would show it', () => {
+    expect(ids(chain, { works: 'yes', abroad: 'yes', country: 'France' })).toEqual(['works', 'abroad', 'country'])
+    expect(ids(chain, all)).toEqual(['works'])
+  })
+
+  it('works the same when each question depends on a later one', () => {
+    expect(ids(reverseChain, { works: 'yes', abroad: 'yes' })).toEqual(['country', 'abroad', 'works'])
+    expect(ids(reverseChain, all)).toEqual(['works'])
+  })
+
+  it('shows the old answers again when the first answer is changed back', () => {
+    const values = { works: 'yes', abroad: 'yes', country: 'France' }
+    expect(ids(chain, values)).toEqual(['works', 'abroad', 'country'])
+    expect(values).toEqual({ works: 'yes', abroad: 'yes', country: 'France' })
+  })
+
+  it('does not crash when two questions wait for each other', () => {
+    expect(() => visibleAnswerFields(loop, { a: 'yes', b: 'yes' })).not.toThrow()
+    expect(() => countedValues(loop, { a: 'no', b: 'yes' })).not.toThrow()
   })
 })

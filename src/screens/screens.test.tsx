@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { AttachmentsHandle } from '../engine/useAttachments'
 import { example as form } from '../forms/example/definition'
+import { chain } from '../forms/example/chain'
 import { exampleSample as sample } from '../forms/example/sample'
 import ReviewScreen from './ReviewScreen'
 import StepScreen from './StepScreen'
@@ -142,5 +143,25 @@ describe('ReviewScreen', () => {
     expect(screen.getByRole('button', { name: 'הפקת הטופס' })).toBeDisabled()
     await userEvent.setup().click(screen.getByRole('button', { name: 'פרטי המשתתף' }))
     expect(goTo).toHaveBeenCalledWith('participant')
+  })
+})
+
+describe('a question whose question is hidden', () => {
+  const values = { works: 'no', abroad: 'yes', country: 'France' }
+
+  it('is not on its step', () => {
+    render(<StepScreen form={chain} step={chain.steps[2]} values={values} attachments={noAttachments} setValue={vi.fn()} goNext={vi.fn()} goBack={vi.fn()} />)
+    expect(screen.queryByLabelText('In which country?')).not.toBeInTheDocument()
+  })
+
+  it('is not on the review page, and does not hold the document back', () => {
+    render(<ReviewScreen form={chain} values={values} attachments={[]} goTo={vi.fn()} onProduce={vi.fn()} />)
+    expect(screen.queryByText('France')).not.toBeInTheDocument()
+    expect(screen.queryByText('In which country?')).not.toBeInTheDocument()
+  })
+
+  it('is on its step while the chain is answered yes', () => {
+    render(<StepScreen form={chain} step={chain.steps[2]} values={{ ...values, works: 'yes' }} attachments={noAttachments} setValue={vi.fn()} goNext={vi.fn()} goBack={vi.fn()} />)
+    expect(screen.getByLabelText('In which country?')).toBeInTheDocument()
   })
 })
